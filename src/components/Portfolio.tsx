@@ -839,13 +839,12 @@ export default function App() {
     setMenuOpen(false)
   }
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+     const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (sending) return
     const form = event.currentTarget
     const data = new FormData(form)
-    
-    // Cek honeypot anti-spam
+
     if (data.get("website")) return
 
     const name = String(data.get("name") || "").trim()
@@ -855,24 +854,23 @@ export default function App() {
     setSending(true)
     setFeedback(null)
     try {
-      const response = await fetch("https://web3forms.com", {
+      const response = await fetch("https://formsubmit.co", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify({
-          access_key: "8ddbf5cf-f3f9-4423-ac48-4cb9daf94ea2",
-          subject: `Portfolio enquiry from ${name}`,
-          from_name: "Fenny Portfolio",
           name,
           email,
           message,
+          _subject: `Portfolio enquiry from ${name}`,
+          _captcha: "false",
         }),
       })
       const result = await response.json()
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to send your message. Please try again.")
+      if (!response.ok || result.success !== "true") {
+        throw new Error("Unable to send your message. Please try again.")
       }
       setFeedback({ ok: true, message: "Your message has been sent to Fenny. Thank you for getting in touch!" })
       form.reset()
@@ -885,6 +883,7 @@ export default function App() {
       setSending(false)
     }
   }
+
 
   const openProject = (project: Project) => {
     setSelected(project)

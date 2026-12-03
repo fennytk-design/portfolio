@@ -839,26 +839,41 @@ export default function App() {
     setMenuOpen(false)
   }
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (sending) return
     const form = event.currentTarget
     const data = new FormData(form)
+    
+    // Cek honeypot anti-spam
+    if (data.get("website")) return
+
+    const name = String(data.get("name") || "").trim()
+    const email = String(data.get("email") || "").trim()
+    const message = String(data.get("message") || "").trim()
+
     setSending(true)
     setFeedback(null)
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch("https://web3forms.com", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
         body: JSON.stringify({
-          name: data.get("name"),
-          email: data.get("email"),
-          message: data.get("message"),
-          website: data.get("website"),
+          access_key: "8ddbf5cf-f3f9-4423-ac48-4cb9daf94ea2",
+          subject: `Portfolio enquiry from ${name}`,
+          from_name: "Fenny Portfolio",
+          name,
+          email,
+          message,
         }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Unable to send your message. Please try again.")
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to send your message. Please try again.")
+      }
       setFeedback({ ok: true, message: "Your message has been sent to Fenny. Thank you for getting in touch!" })
       form.reset()
     } catch (error) {

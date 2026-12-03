@@ -50,10 +50,6 @@ export async function POST(request: Request) {
   if (message.length < 10 || message.length > 5000) {
     return Response.json({ error: "Please enter a message between 10 and 5,000 characters." }, { status: 400 })
   }
-  const key = process.env.RESEND_API_KEY
-  if (!key) {
-    return Response.json({ error: "Email delivery is not configured yet. Please email fennytirta4@gmail.com directly." }, { status: 503 })
-  }
 
   const now = Date.now()
   for (const [id, timestamp] of attempts) {
@@ -69,46 +65,31 @@ export async function POST(request: Request) {
   attempts.set(id, now)
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch("https://web3forms.com", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
+        Accept: "application/json",
       },
       body: JSON.stringify({
-        from: "Fenny Portfolio <onboarding@resend.dev>",
-        to: ["fennytirta4@gmail.com"],
-        reply_to: email,
+        access_key: "8ddbf5cf-f3f9-4423-ac48-4cb9daf94ea2",
         subject: `Portfolio enquiry from ${name}`,
-        text: `New message from your portfolio\n\nName: ${name}\nEmail: ${email}\n\n${message}`,
+        from_name: "Fenny Portfolio",
+        name,
+        email,
+        message,
       }),
       signal: AbortSignal.timeout(15_000),
     })
-    if (!response.ok) {
+
+    const result = await response.json().catch(() => null)
+    if (!response.ok || !result?.success) {
       attempts.delete(id)
-      const failure = await response.json().catch(() => null)
-      console.error("Contact email rejected", {
-        status: response.status,
-        kind: typeof failure?.name === "string" ? failure.name.replace(/[^a-z_]/gi, "").slice(0, 60) : "unknown",
-      })
-      // Classify known setup errors without logging credentials or the submitted message.
-      if (response.status === 403 && typeof failure?.message === "string" &&
-          /testing emails|own email|verify a domain/i.test(failure.message)) {
-        return Response.json({
-          error: "Resend test mode can only deliver to the email address used for your Resend account. Use a Resend account registered with fennytirta4@gmail.com, or configure a verified sender domain.",
-        }, { status: 502 })
-      }
-      if (response.status === 401) {
-        return Response.json({
-          error: "The email service API key is not valid. Please contact Fenny directly at fennytirta4@gmail.com.",
-        }, { status: 502 })
-      }
       return Response.json({
         error: "The email service could not send your message. Please try again later or email fennytirta4@gmail.com directly.",
       }, { status: 502 })
     }
-    const result = await response.json()
-    if (!result.id) throw new Error("Missing delivery acknowledgement")
+
     return Response.json({ ok: true })
   } catch {
     attempts.delete(id)

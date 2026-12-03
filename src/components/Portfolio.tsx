@@ -1345,17 +1345,25 @@ export default function App() {
                     "Fenny Tirto Kusumo",
                     "https://linkedin.com/in/fenny-tirto-kusumo-38205a3b3",
                   ],
-                ].map(([icon, label, value, href]) => (
-                  <a href={href} key={label} target="_blank" rel="noreferrer">
-                    <i>
-                      <Icon name={icon as IconName} size={18} />
-                    </i>
-                    <span>
-                      <small>{label}</small>
-                      <b>{value}</b>
-                    </span>
-                  </a>
-                ))}
+                               ].map(([icon, label, value, href]) => {
+                  const isMail = href.startsWith("mailto:")
+                  return (
+                    <a
+                      href={href}
+                      key={label}
+                      target={isMail ? undefined : "_blank"}
+                      rel={isMail ? undefined : "noreferrer"}
+                    >
+                      <i>
+                        <Icon name={icon as IconName} size={18} />
+                      </i>
+                      <span>
+                        <small>{label}</small>
+                        <b>{value}</b>
+                      </span>
+                    </a>
+                  )
+                })}
               </div>
             </div>
             <form onSubmit={submit}>

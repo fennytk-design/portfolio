@@ -839,7 +839,7 @@ export default function App() {
     setMenuOpen(false)
   }
 
-     const submit = async (event: FormEvent<HTMLFormElement>) => {
+      const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (sending) return
     const form = event.currentTarget
@@ -854,7 +854,7 @@ export default function App() {
     setSending(true)
     setFeedback(null)
     try {
-      const response = await fetch("https://formsubmit.co", {
+      const response = await fetch("https://formspree.io/f/myejgyjr", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -864,13 +864,11 @@ export default function App() {
           name,
           email,
           message,
-          _subject: `Portfolio enquiry from ${name}`,
-          _captcha: "false",
         }),
       })
       const result = await response.json()
-      if (!response.ok || result.success !== "true") {
-        throw new Error("Unable to send your message. Please try again.")
+      if (!response.ok) {
+        throw new Error(result.errors?.[0]?.message || "Unable to send your message. Please try again.")
       }
       setFeedback({ ok: true, message: "Your message has been sent to Fenny. Thank you for getting in touch!" })
       form.reset()
@@ -883,7 +881,6 @@ export default function App() {
       setSending(false)
     }
   }
-
 
   const openProject = (project: Project) => {
     setSelected(project)

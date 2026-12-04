@@ -2,22 +2,10 @@ import { createHash } from "node:crypto"
 
 export const runtime = "nodejs"
 
-// Best-effort per-instance throttling; no visitor messages or IP addresses are stored.
 const attempts = new Map<string, number>()
 const cooldownMs = 60_000
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin")
-  const allowedOrigins = [
-    new URL(request.url).origin,
-    process.env.FIGMA_PUBLIC_URL,
-    process.env.NEXT_PUBLIC_SITE_URL,
-  ].filter(Boolean).map((value) => {
-    try { return new URL(value!).origin } catch { return "" }
-  })
-  if (origin && !allowedOrigins.includes(origin)) {
-    return Response.json({ error: "Please submit the form from this website." }, { status: 403 })
-  }
   if (!request.headers.get("content-type")?.includes("application/json")) {
     return Response.json({ error: "Invalid request format." }, { status: 415 })
   }
@@ -65,16 +53,13 @@ export async function POST(request: Request) {
   attempts.set(id, now)
 
   try {
-    const response = await fetch("https://web3forms.com", {
+    const response = await fetch("https://formspree.io", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
       body: JSON.stringify({
-        access_key: "8ddbf5cf-f3f9-4423-ac48-4cb9daf94ea2",
-        subject: `Portfolio enquiry from ${name}`,
-        from_name: "Fenny Portfolio",
         name,
         email,
         message,
@@ -83,10 +68,10 @@ export async function POST(request: Request) {
     })
 
     const result = await response.json().catch(() => null)
-    if (!response.ok || !result?.success) {
+    if (!response.ok) {
       attempts.delete(id)
       return Response.json({
-        error: "The email service could not send your message. Please try again later or email fennytirta4@gmail.com directly.",
+        error: result?.errors?.[0]?.message || "The email service could not send your message. Please try again later.",
       }, { status: 502 })
     }
 
